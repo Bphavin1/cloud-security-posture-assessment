@@ -1,0 +1,266 @@
+{
+  "assessment_metadata": {
+    "organization": "Acme Corporation",
+    "aws_account_id": "123456789012",
+    "assessed_by": "Brian Pascal",
+    "assessment_date": "2026-05-02",
+    "frameworks": ["CIS AWS Foundations Benchmark v1.4", "NIST CSF v1.1"],
+    "region": "us-east-1",
+    "assessment_scope": "IAM, S3, EC2, CloudTrail, AWS Config"
+  },
+  "findings": [
+    {
+      "id": "IAM-001", "service": "IAM", "severity": "Critical",
+      "title": "Root account has active access keys",
+      "description": "The AWS root account has 2 active access keys. Root access keys provide unrestricted access to all AWS services and resources. Compromise of these keys would result in complete account takeover.",
+      "resource": "arn:aws:iam::123456789012:root",
+      "cis_benchmark": "CIS 1.4 - Ensure no root account access key exists",
+      "nist_csf_mapping": "PR.AC-1, PR.AC-4",
+      "remediation_summary": "Delete all root account access keys immediately. Use IAM users with least privilege for all programmatic access.",
+      "remediation_cli": "aws iam delete-access-key --access-key-id <KEY_ID>",
+      "status": "Open"
+    },
+    {
+      "id": "IAM-002", "service": "IAM", "severity": "Critical",
+      "title": "MFA not enabled on root account",
+      "description": "Multi-factor authentication is not configured for the AWS root account. The root account has unrestricted access to all services and resources. Without MFA, the account is vulnerable to password-based attacks.",
+      "resource": "arn:aws:iam::123456789012:root",
+      "cis_benchmark": "CIS 1.5 - Ensure MFA is enabled for the root account",
+      "nist_csf_mapping": "PR.AC-1, PR.AC-7",
+      "remediation_summary": "Enable a hardware or virtual MFA device on the root account immediately. Store backup codes in a secure offline location.",
+      "remediation_cli": "# Enable via AWS Console > IAM > Security Credentials > Activate MFA",
+      "status": "Open"
+    },
+    {
+      "id": "IAM-003", "service": "IAM", "severity": "High",
+      "title": "MFA not enabled on 4 IAM users with console access",
+      "description": "Four IAM users with AWS Management Console access do not have MFA enabled: dev-admin, analyst-jane, sysadmin-bob, contractor-temp. These accounts are vulnerable to credential theft and account compromise.",
+      "resource": "arn:aws:iam::123456789012:user/dev-admin, analyst-jane, sysadmin-bob, contractor-temp",
+      "cis_benchmark": "CIS 1.10 - Ensure MFA is enabled for all IAM users that have a console password",
+      "nist_csf_mapping": "PR.AC-1, PR.AC-7",
+      "remediation_summary": "Enforce MFA for all IAM users with console access via IAM policy. Consider using AWS SSO with MFA enforcement.",
+      "remediation_cli": "aws iam create-virtual-mfa-device --virtual-mfa-device-name <USER>-mfa",
+      "status": "Open"
+    },
+    {
+      "id": "IAM-004", "service": "IAM", "severity": "High",
+      "title": "6 IAM access keys not rotated in over 90 days",
+      "description": "Six IAM access keys have not been rotated in over 90 days. Long-lived credentials increase the risk of unauthorized access if keys are leaked through code repositories, logs, or application vulnerabilities.",
+      "resource": "arn:aws:iam::123456789012:user/dev-admin, svc-app, svc-deploy, analyst-jane, sysadmin-bob, svc-monitoring",
+      "cis_benchmark": "CIS 1.14 - Ensure access keys are rotated every 90 days or less",
+      "nist_csf_mapping": "PR.AC-1, ID.AM-2",
+      "remediation_summary": "Rotate access keys immediately and implement an automated rotation policy using AWS Secrets Manager or a rotation Lambda function.",
+      "remediation_cli": "aws iam create-access-key --user-name <USERNAME> && aws iam delete-access-key --user-name <USERNAME> --access-key-id <OLD_KEY_ID>",
+      "status": "Open"
+    },
+    {
+      "id": "IAM-005", "service": "IAM", "severity": "High",
+      "title": "IAM user with AdministratorAccess policy attached directly",
+      "description": "The IAM user 'dev-admin' has the AWS-managed AdministratorAccess policy attached directly to the user. This grants unrestricted access to all AWS services. Admin permissions should be granted via groups with proper approval workflows.",
+      "resource": "arn:aws:iam::123456789012:user/dev-admin",
+      "cis_benchmark": "CIS 1.16 - Ensure IAM policies are attached only to groups or roles",
+      "nist_csf_mapping": "PR.AC-4, PR.AC-6",
+      "remediation_summary": "Remove AdministratorAccess from the user. Create an Admins group, apply the policy to the group, and add the user to the group.",
+      "remediation_cli": "aws iam detach-user-policy --user-name dev-admin --policy-arn arn:aws:iam::aws:policy/AdministratorAccess",
+      "status": "Open"
+    },
+    {
+      "id": "IAM-006", "service": "IAM", "severity": "Medium",
+      "title": "IAM password policy does not require minimum 14-character passwords",
+      "description": "The account password policy requires only 8-character minimum passwords. NIST SP 800-63B and CIS Benchmark recommend a minimum of 14 characters for privileged accounts.",
+      "resource": "arn:aws:iam::123456789012:account-password-policy",
+      "cis_benchmark": "CIS 1.8 - Ensure IAM password policy requires minimum length of 14",
+      "nist_csf_mapping": "PR.AC-1",
+      "remediation_summary": "Update the account password policy to require a minimum of 14 characters.",
+      "remediation_cli": "aws iam update-account-password-policy --minimum-password-length 14 --require-uppercase-characters --require-lowercase-characters --require-numbers --require-symbols",
+      "status": "Open"
+    },
+    {
+      "id": "IAM-007", "service": "IAM", "severity": "Medium",
+      "title": "IAM password policy does not prevent reuse of last 24 passwords",
+      "description": "The current password policy allows users to reuse previous passwords. Without password history enforcement, users may cycle back to compromised credentials.",
+      "resource": "arn:aws:iam::123456789012:account-password-policy",
+      "cis_benchmark": "CIS 1.9 - Ensure IAM password policy prevents password reuse",
+      "nist_csf_mapping": "PR.AC-1",
+      "remediation_summary": "Update password policy to prevent reuse of the last 24 passwords.",
+      "remediation_cli": "aws iam update-account-password-policy --password-reuse-prevention 24",
+      "status": "Open"
+    },
+    {
+      "id": "IAM-008", "service": "IAM", "severity": "Medium",
+      "title": "3 unused IAM roles with elevated permissions not reviewed in 180 days",
+      "description": "Three IAM roles (role-old-deployment, role-temp-migration, role-legacy-app) have not been used in over 180 days but retain permissions including S3 full access and EC2 full access. Unused roles represent unnecessary attack surface.",
+      "resource": "arn:aws:iam::123456789012:role/role-old-deployment",
+      "cis_benchmark": "CIS 1.16",
+      "nist_csf_mapping": "ID.AM-2, PR.AC-4",
+      "remediation_summary": "Review and delete unused IAM roles. Use IAM Access Advisor to identify unused permissions.",
+      "remediation_cli": "aws iam delete-role --role-name role-old-deployment",
+      "status": "Open"
+    },
+    {
+      "id": "S3-001", "service": "S3", "severity": "Critical",
+      "title": "S3 bucket 'acme-dev-assets' has public read access enabled",
+      "description": "The S3 bucket acme-dev-assets allows public read access. Any object in this bucket can be accessed by anyone on the internet. This bucket contains development configuration files and internal documentation that may expose sensitive architecture information.",
+      "resource": "arn:aws:s3:::acme-dev-assets",
+      "cis_benchmark": "CIS 2.1.2 - Ensure S3 Bucket Policy is set to deny HTTP requests",
+      "nist_csf_mapping": "PR.DS-1, PR.DS-5",
+      "remediation_summary": "Enable Block Public Access settings on the bucket. Review and restrict the bucket policy to allow access only from authorized principals.",
+      "remediation_cli": "aws s3api put-public-access-block --bucket acme-dev-assets --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true",
+      "status": "Open"
+    },
+    {
+      "id": "S3-002", "service": "S3", "severity": "Critical",
+      "title": "S3 bucket 'acme-backup-temp' has public write access enabled",
+      "description": "The S3 bucket acme-backup-temp allows public write access. This allows any unauthenticated user to upload objects to the bucket. This can be exploited for data exfiltration staging, malware hosting, or ransomware payload delivery.",
+      "resource": "arn:aws:s3:::acme-backup-temp",
+      "cis_benchmark": "CIS 2.1.1 - Ensure all S3 buckets employ encryption-at-rest",
+      "nist_csf_mapping": "PR.DS-1, PR.DS-5, PR.AC-3",
+      "remediation_summary": "Immediately disable public write access. Enable Block Public Access at the account level to prevent future misconfigurations.",
+      "remediation_cli": "aws s3api put-public-access-block --bucket acme-backup-temp --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true",
+      "status": "Open"
+    },
+    {
+      "id": "S3-003", "service": "S3", "severity": "High",
+      "title": "5 S3 buckets missing server-side encryption",
+      "description": "Five S3 buckets (acme-logs-archive, acme-reports, acme-user-uploads, acme-temp-data, acme-exports) do not have server-side encryption enabled. Data at rest is unencrypted and vulnerable if AWS storage infrastructure is compromised.",
+      "resource": "arn:aws:s3:::acme-logs-archive, acme-reports, acme-user-uploads, acme-temp-data, acme-exports",
+      "cis_benchmark": "CIS 2.1.1 - Ensure all S3 buckets employ encryption-at-rest",
+      "nist_csf_mapping": "PR.DS-1",
+      "remediation_summary": "Enable SSE-S3 or SSE-KMS encryption as the default encryption for all S3 buckets.",
+      "remediation_cli": "aws s3api put-bucket-encryption --bucket <BUCKET> --server-side-encryption-configuration '{\"Rules\":[{\"ApplyServerSideEncryptionByDefault\":{\"SSEAlgorithm\":\"aws:kms\"}}]}'",
+      "status": "Open"
+    },
+    {
+      "id": "S3-004", "service": "S3", "severity": "Medium",
+      "title": "8 S3 buckets do not have versioning enabled",
+      "description": "Eight production S3 buckets do not have versioning enabled. Without versioning, accidentally deleted or overwritten objects cannot be recovered. Ransomware attacks that modify S3 objects leave no recovery path.",
+      "resource": "Multiple S3 buckets",
+      "cis_benchmark": "CIS 2.1.3",
+      "nist_csf_mapping": "PR.DS-1, RC.RP-1",
+      "remediation_summary": "Enable versioning on all S3 buckets containing production data. Consider enabling MFA Delete for critical buckets.",
+      "remediation_cli": "aws s3api put-bucket-versioning --bucket <BUCKET> --versioning-configuration Status=Enabled",
+      "status": "Open"
+    },
+    {
+      "id": "S3-005", "service": "S3", "severity": "Medium",
+      "title": "12 S3 buckets do not have access logging enabled",
+      "description": "Twelve S3 buckets do not have server access logging enabled. Without access logs, unauthorized access, data exfiltration, and bucket policy violations cannot be detected or investigated.",
+      "resource": "Multiple S3 buckets",
+      "cis_benchmark": "CIS 2.6 - Ensure S3 bucket access logging is enabled",
+      "nist_csf_mapping": "DE.AE-3, DE.CM-1, PR.PT-1",
+      "remediation_summary": "Enable server access logging for all S3 buckets, directing logs to a centralized, secured logging bucket.",
+      "remediation_cli": "aws s3api put-bucket-logging --bucket <BUCKET> --bucket-logging-status '{\"LoggingEnabled\":{\"TargetBucket\":\"acme-access-logs\",\"TargetPrefix\":\"<BUCKET>/\"}}'",
+      "status": "Open"
+    },
+    {
+      "id": "EC2-001", "service": "EC2", "severity": "Critical",
+      "title": "Security group sg-0abc123 allows unrestricted SSH (0.0.0.0/0 on port 22)",
+      "description": "Security group sg-0abc123 (attached to 3 EC2 instances) allows inbound SSH access from any IP address (0.0.0.0/0). This exposes the instances to brute force attacks and unauthorized access from the internet.",
+      "resource": "arn:aws:ec2:us-east-1:123456789012:security-group/sg-0abc123def456",
+      "cis_benchmark": "CIS 5.2 - Ensure no security groups allow ingress from 0.0.0.0/0 to port 22",
+      "nist_csf_mapping": "PR.AC-3, PR.AC-5",
+      "remediation_summary": "Restrict SSH access to specific IP ranges or use AWS Systems Manager Session Manager to eliminate the need for inbound SSH entirely.",
+      "remediation_cli": "aws ec2 revoke-security-group-ingress --group-id sg-0abc123def456 --protocol tcp --port 22 --cidr 0.0.0.0/0",
+      "status": "Open"
+    },
+    {
+      "id": "EC2-002", "service": "EC2", "severity": "Critical",
+      "title": "Security group sg-0def456 allows unrestricted RDP (0.0.0.0/0 on port 3389)",
+      "description": "Security group sg-0def456 (attached to 2 Windows EC2 instances) allows inbound RDP access from any IP address. Exposed RDP is the most common ransomware entry point in cloud environments.",
+      "resource": "arn:aws:ec2:us-east-1:123456789012:security-group/sg-0def456abc789",
+      "cis_benchmark": "CIS 5.3 - Ensure no security groups allow ingress from 0.0.0.0/0 to port 3389",
+      "nist_csf_mapping": "PR.AC-3, PR.AC-5",
+      "remediation_summary": "Remove the 0.0.0.0/0 RDP rule. Use VPN or AWS Systems Manager to provide secure remote access.",
+      "remediation_cli": "aws ec2 revoke-security-group-ingress --group-id sg-0def456abc789 --protocol tcp --port 3389 --cidr 0.0.0.0/0",
+      "status": "Open"
+    },
+    {
+      "id": "EC2-003", "service": "EC2", "severity": "High",
+      "title": "9 EBS volumes not encrypted at rest",
+      "description": "Nine EBS volumes across 5 EC2 instances are not encrypted. Unencrypted EBS volumes expose data if snapshots are inadvertently shared, if the underlying storage hardware is compromised, or during forensic analysis by unauthorized parties.",
+      "resource": "vol-0abc123, vol-0def456, vol-0ghi789, vol-0jkl012, vol-0mno345, vol-0pqr678, vol-0stu901, vol-0vwx234, vol-0yza567",
+      "cis_benchmark": "CIS 2.2.1 - Ensure EBS volume encryption is enabled",
+      "nist_csf_mapping": "PR.DS-1",
+      "remediation_summary": "Enable EBS encryption by default at the account level. Create encrypted snapshots of existing volumes and replace unencrypted volumes.",
+      "remediation_cli": "aws ec2 enable-ebs-encryption-by-default --region us-east-1",
+      "status": "Open"
+    },
+    {
+      "id": "EC2-004", "service": "EC2", "severity": "Medium",
+      "title": "EC2 Instance Metadata Service v1 (IMDSv1) enabled on 7 instances",
+      "description": "Seven EC2 instances are configured to allow IMDSv1 requests. IMDSv1 is vulnerable to SSRF attacks that can allow attackers to steal IAM role credentials from the metadata service. IMDSv2 requires session-oriented requests that mitigate SSRF.",
+      "resource": "i-0abc123, i-0def456, i-0ghi789, i-0jkl012, i-0mno345, i-0pqr678, i-0stu901",
+      "cis_benchmark": "CIS 5.6 - Ensure EC2 Metadata Service only allows IMDSv2",
+      "nist_csf_mapping": "PR.AC-3, PR.DS-5",
+      "remediation_summary": "Enforce IMDSv2 by setting HttpTokens to 'required' on all EC2 instances.",
+      "remediation_cli": "aws ec2 modify-instance-metadata-options --instance-id <INSTANCE_ID> --http-tokens required --http-endpoint enabled",
+      "status": "Open"
+    },
+    {
+      "id": "CT-001", "service": "CloudTrail", "severity": "Critical",
+      "title": "CloudTrail is not enabled in all AWS regions",
+      "description": "CloudTrail is only configured for us-east-1 and us-west-2. Eleven AWS regions have no CloudTrail logging. API activity in unmonitored regions cannot be detected or investigated. Attackers often pivot to unmonitored regions to avoid detection.",
+      "resource": "arn:aws:cloudtrail:us-east-1:123456789012:trail/acme-trail",
+      "cis_benchmark": "CIS 3.1 - Ensure CloudTrail is enabled in all regions",
+      "nist_csf_mapping": "DE.AE-3, DE.CM-1, PR.PT-1, RS.AN-1",
+      "remediation_summary": "Create a multi-region trail that captures management events in all regions and stores logs in an encrypted S3 bucket.",
+      "remediation_cli": "aws cloudtrail create-trail --name acme-global-trail --s3-bucket-name acme-cloudtrail-logs --is-multi-region-trail --enable-log-file-validation",
+      "status": "Open"
+    },
+    {
+      "id": "CT-002", "service": "CloudTrail", "severity": "High",
+      "title": "CloudTrail log file validation not enabled",
+      "description": "Log file validation is not enabled for the existing CloudTrail trail. Without validation, it is impossible to determine whether log files have been tampered with, deleted, or modified after delivery to S3.",
+      "resource": "arn:aws:cloudtrail:us-east-1:123456789012:trail/acme-trail",
+      "cis_benchmark": "CIS 3.2 - Ensure CloudTrail log file validation is enabled",
+      "nist_csf_mapping": "PR.PT-1, DE.CM-1",
+      "remediation_summary": "Enable log file validation on the CloudTrail trail to ensure log integrity.",
+      "remediation_cli": "aws cloudtrail update-trail --name acme-trail --enable-log-file-validation",
+      "status": "Open"
+    },
+    {
+      "id": "CT-003", "service": "CloudTrail", "severity": "High",
+      "title": "S3 bucket storing CloudTrail logs is publicly accessible",
+      "description": "The S3 bucket acme-cloudtrail-logs used to store CloudTrail logs allows public read access. This exposes all AWS API activity logs to the internet, enabling attackers to enumerate infrastructure, map attack surfaces, and identify security gaps.",
+      "resource": "arn:aws:s3:::acme-cloudtrail-logs",
+      "cis_benchmark": "CIS 3.3 - Ensure the S3 bucket used to store CloudTrail logs is not publicly accessible",
+      "nist_csf_mapping": "PR.DS-1, PR.PT-1, DE.AE-3",
+      "remediation_summary": "Immediately block public access to the CloudTrail logs bucket and review bucket policy to restrict access to CloudTrail service and authorized security personnel only.",
+      "remediation_cli": "aws s3api put-public-access-block --bucket acme-cloudtrail-logs --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true",
+      "status": "Open"
+    },
+    {
+      "id": "CFG-001", "service": "Config", "severity": "High",
+      "title": "AWS Config is not enabled",
+      "description": "AWS Config is not enabled in this account. Without Config, there is no continuous monitoring of resource configurations, no configuration change history, and no ability to evaluate compliance against security rules or detect configuration drift.",
+      "resource": "arn:aws:config:us-east-1:123456789012",
+      "cis_benchmark": "CIS 3.5 - Ensure AWS Config is enabled in all regions",
+      "nist_csf_mapping": "ID.AM-2, DE.CM-7, PR.DS-1",
+      "remediation_summary": "Enable AWS Config in all regions with a delivery channel configured to S3 and SNS for notifications.",
+      "remediation_cli": "aws configservice put-configuration-recorder --configuration-recorder name=default,roleARN=arn:aws:iam::123456789012:role/config-role && aws configservice put-delivery-channel --delivery-channel s3BucketName=acme-config-logs",
+      "status": "Open"
+    },
+    {
+      "id": "CW-001", "service": "CloudTrail", "severity": "Medium",
+      "title": "No CloudWatch alarm configured for root account usage",
+      "description": "There is no CloudWatch metric filter or alarm configured to alert when the root account is used. Root account usage should trigger immediate security notification as it is a high-risk event in any environment.",
+      "resource": "arn:aws:cloudwatch:us-east-1:123456789012",
+      "cis_benchmark": "CIS 4.3 - Ensure a log metric filter and alarm exist for usage of root account",
+      "nist_csf_mapping": "DE.AE-2, DE.CM-3, RS.AN-1",
+      "remediation_summary": "Create a CloudWatch metric filter for root account login events and configure an SNS alarm to notify the security team.",
+      "remediation_cli": "aws logs put-metric-filter --log-group-name CloudTrail/DefaultLogGroup --filter-name RootAccountUsage --filter-pattern '{$.userIdentity.type=\"Root\" && $.userIdentity.invokedBy NOT EXISTS && $.eventType !=\"AwsServiceEvent\"}' --metric-transformations metricName=RootAccountUsageCount,metricNamespace=CISBenchmark,metricValue=1",
+      "status": "Open"
+    },
+    {
+      "id": "CW-002", "service": "CloudTrail", "severity": "Medium",
+      "title": "No CloudWatch alarm for unauthorized API calls",
+      "description": "No alarm is configured to detect unauthorized API calls (AccessDenied, UnauthorizedOperation). A spike in these events often indicates active reconnaissance or a compromised credential attempting to escalate privileges.",
+      "resource": "arn:aws:cloudwatch:us-east-1:123456789012",
+      "cis_benchmark": "CIS 4.1 - Ensure a log metric filter and alarm exist for unauthorized API calls",
+      "nist_csf_mapping": "DE.AE-2, DE.CM-3",
+      "remediation_summary": "Create metric filter for AccessDenied and UnauthorizedOperation events with a CloudWatch alarm threshold of 5 occurrences in 5 minutes.",
+      "remediation_cli": "aws logs put-metric-filter --log-group-name CloudTrail/DefaultLogGroup --filter-name UnauthorizedAPICalls --filter-pattern '{($.errorCode=\"*UnauthorizedOperation\") || ($.errorCode=\"AccessDenied*\")}' --metric-transformations metricName=UnauthorizedAPICalls,metricNamespace=CISBenchmark,metricValue=1",
+      "status": "Open"
+    }
+  ]
+}
